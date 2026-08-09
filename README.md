@@ -109,23 +109,28 @@ Config file fields: `name`, `type` (`highgo` | `mysql`), `host`, `port`, `databa
 
 ### OpenCode
 
-Add the following to the `mcp` field of `opencode.json`:
+Add the server to the `mcp` field of `opencode.json` (project root) or your global config:
 
 **Via environment variables:**
 
 ```json
-"db-mcp": {
-  "type": "local",
-  "command": ["node", "/path/to/db-mcp/dist/index.js"],
-  "enabled": true,
-  "environment": {
-    "DB_TYPE": "highgo",
-    "DB_HOST": "127.0.0.1",
-    "DB_PORT": "5866",
-    "DB_DATABASE": "your_database",
-    "DB_USERNAME": "your_username",
-    "DB_PASSWORD": "your_password",
-    "DB_PERMISSIONS": "SELECT,INSERT,UPDATE,DELETE,DDL"
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "db-mcp": {
+      "type": "local",
+      "command": ["node", "/path/to/db-mcp/dist/index.js"],
+      "enabled": true,
+      "environment": {
+        "DB_TYPE": "highgo",
+        "DB_HOST": "127.0.0.1",
+        "DB_PORT": "5866",
+        "DB_DATABASE": "your_database",
+        "DB_USERNAME": "your_username",
+        "DB_PASSWORD": "your_password",
+        "DB_PERMISSIONS": "SELECT,INSERT,UPDATE,DELETE,DDL"
+      }
+    }
   }
 }
 ```
@@ -133,15 +138,37 @@ Add the following to the `mcp` field of `opencode.json`:
 **Via config file:**
 
 ```json
-"db-mcp": {
-  "type": "local",
-  "command": ["node", "/path/to/db-mcp/dist/index.js"],
-  "enabled": true,
-  "environment": {
-    "DB_MCP_CONFIG": "/path/to/db-mcp/config/db-mcp-config.mysql.example.json"
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "db-mcp": {
+      "type": "local",
+      "command": ["node", "/path/to/db-mcp/dist/index.js"],
+      "enabled": true,
+      "environment": {
+        "DB_MCP_CONFIG": "/path/to/db-mcp/config/db-mcp-config.mysql.example.json"
+      }
+    }
   }
 }
 ```
+
+**Or add it interactively with the CLI:**
+
+```bash
+opencode mcp add
+```
+
+OpenCode walks you through the setup step by step:
+
+1. Run `opencode mcp add` — an interactive prompt opens.
+2. Select **local** as the server type.
+3. Give the server a name, e.g. `db-mcp`.
+4. Enter the command: `node /path/to/db-mcp/dist/index.js`.
+5. Add the environment variables when prompted (`DB_TYPE`, `DB_HOST`, ... or `DB_MCP_CONFIG`).
+6. Verify the server is connected with `opencode mcp list`.
+
+If the server is slow to start up, raise the tool-fetch timeout with `"timeout": 10000` (defaults to 5000 ms).
 
 ### Codex
 

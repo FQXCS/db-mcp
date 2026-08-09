@@ -109,23 +109,28 @@ node dist/index.js
 
 ### OpenCode
 
-在 `opencode.json` 的 `mcp` 字段中配置：
+在 `opencode.json`（项目根目录）或全局配置文件的 `mcp` 字段中配置：
 
 **环境变量方式：**
 
 ```json
-"db-mcp": {
-  "type": "local",
-  "command": ["node", "/path/to/db-mcp/dist/index.js"],
-  "enabled": true,
-  "environment": {
-    "DB_TYPE": "highgo",
-    "DB_HOST": "127.0.0.1",
-    "DB_PORT": "5866",
-    "DB_DATABASE": "your_database",
-    "DB_USERNAME": "your_username",
-    "DB_PASSWORD": "your_password",
-    "DB_PERMISSIONS": "SELECT,INSERT,UPDATE,DELETE,DDL"
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "db-mcp": {
+      "type": "local",
+      "command": ["node", "/path/to/db-mcp/dist/index.js"],
+      "enabled": true,
+      "environment": {
+        "DB_TYPE": "highgo",
+        "DB_HOST": "127.0.0.1",
+        "DB_PORT": "5866",
+        "DB_DATABASE": "your_database",
+        "DB_USERNAME": "your_username",
+        "DB_PASSWORD": "your_password",
+        "DB_PERMISSIONS": "SELECT,INSERT,UPDATE,DELETE,DDL"
+      }
+    }
   }
 }
 ```
@@ -133,15 +138,37 @@ node dist/index.js
 **配置文件方式：**
 
 ```json
-"db-mcp": {
-  "type": "local",
-  "command": ["node", "/path/to/db-mcp/dist/index.js"],
-  "enabled": true,
-  "environment": {
-    "DB_MCP_CONFIG": "/path/to/db-mcp/config/db-mcp-config.mysql.example.json"
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "db-mcp": {
+      "type": "local",
+      "command": ["node", "/path/to/db-mcp/dist/index.js"],
+      "enabled": true,
+      "environment": {
+        "DB_MCP_CONFIG": "/path/to/db-mcp/config/db-mcp-config.mysql.example.json"
+      }
+    }
   }
 }
 ```
+
+**或使用 CLI 交互式添加：**
+
+```bash
+opencode mcp add
+```
+
+OpenCode 会逐步引导你完成配置：
+
+1. 运行 `opencode mcp add`，打开交互式提示。
+2. 选择 **local** 作为服务器类型。
+3. 给服务器命名，例如 `db-mcp`。
+4. 输入命令：`node /path/to/db-mcp/dist/index.js`。
+5. 按提示添加环境变量（`DB_TYPE`、`DB_HOST` 等，或 `DB_MCP_CONFIG`）。
+6. 用 `opencode mcp list` 确认服务器已连接。
+
+若服务器启动较慢，可将获取工具的超时时间调大：`"timeout": 10000`（默认 5000 毫秒）。
 
 ### Codex
 
