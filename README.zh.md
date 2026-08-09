@@ -143,14 +143,43 @@ node dist/index.js
 }
 ```
 
-### Claude Desktop
+### Codex
 
-在 `claude_desktop_config.json` 中添加服务器条目：
+MCP 服务器在 `~/.codex/config.toml` 的 `[mcp_servers]` 段下配置。使用 Codex CLI 添加服务器：
+
+```bash
+codex mcp add db-mcp --env DB_MCP_CONFIG=/path/to/db-mcp/config/db-mcp-config.mysql.example.json -- node /path/to/db-mcp/dist/index.js
+```
+
+或直接编辑 `~/.codex/config.toml`：
+
+```toml
+[mcp_servers.db-mcp]
+command = "node"
+args = ["/path/to/db-mcp/dist/index.js"]
+enabled = true
+
+[mcp_servers.db-mcp.env]
+DB_MCP_CONFIG = "/path/to/db-mcp/config/db-mcp-config.mysql.example.json"
+```
+
+如需改用环境变量直连，在 `env` 表中列出即可（参见[方式一：环境变量](#方式一环境变量)）。
+
+### Claude Code
+
+使用 Claude Code CLI 添加服务器（默认保存到 `~/.claude/settings.json`；加 `--scope project` 则保存到项目根目录的 `.mcp.json`）：
+
+```bash
+claude mcp add -e DB_MCP_CONFIG=/path/to/db-mcp/config/db-mcp-config.mysql.example.json db-mcp -- node /path/to/db-mcp/dist/index.js
+```
+
+或直接编辑 `.mcp.json`（项目级）或 `~/.claude/settings.json`（用户级）：
 
 ```json
 {
   "mcpServers": {
     "db-mcp": {
+      "type": "stdio",
       "command": "node",
       "args": ["/path/to/db-mcp/dist/index.js"],
       "env": {

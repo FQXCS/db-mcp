@@ -143,14 +143,43 @@ Add the following to the `mcp` field of `opencode.json`:
 }
 ```
 
-### Claude Desktop
+### Codex
 
-Add a server entry to `claude_desktop_config.json`:
+MCP servers are configured in `~/.codex/config.toml` under the `[mcp_servers]` section. Add the server with the Codex CLI:
+
+```bash
+codex mcp add db-mcp --env DB_MCP_CONFIG=/path/to/db-mcp/config/db-mcp-config.mysql.example.json -- node /path/to/db-mcp/dist/index.js
+```
+
+Or edit `~/.codex/config.toml` directly:
+
+```toml
+[mcp_servers.db-mcp]
+command = "node"
+args = ["/path/to/db-mcp/dist/index.js"]
+enabled = true
+
+[mcp_servers.db-mcp.env]
+DB_MCP_CONFIG = "/path/to/db-mcp/config/db-mcp-config.mysql.example.json"
+```
+
+To connect via environment variables instead, list them in the `env` table (see [Option 1](#option-1-environment-variables)).
+
+### Claude Code
+
+Add the server with the Claude Code CLI (saved to `~/.claude/settings.json` by default; pass `--scope project` to save it to `.mcp.json` in the project root instead):
+
+```bash
+claude mcp add -e DB_MCP_CONFIG=/path/to/db-mcp/config/db-mcp-config.mysql.example.json db-mcp -- node /path/to/db-mcp/dist/index.js
+```
+
+Or edit `.mcp.json` (project scope) or `~/.claude/settings.json` (user scope) directly:
 
 ```json
 {
   "mcpServers": {
     "db-mcp": {
+      "type": "stdio",
       "command": "node",
       "args": ["/path/to/db-mcp/dist/index.js"],
       "env": {
