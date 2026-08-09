@@ -8,7 +8,8 @@
     "start": "node dist/index.js",
     "dev": "tsx watch src/index.ts",
     "build": "tsc",
-    "build:prod": "tsc && npm run bundle","bundle": "esbuild src/index.ts --bundle --platform=node --target=node18 --format=esm --outfile=dist/index.js --external:pg-native --banner:js=\"import { createRequire as __cjsCompat } from 'module'; import { fileURLToPath as __cjsFileUrl } from 'url'; const require = __cjsCompat(import.meta.url); const __filename = __cjsFileUrl(import.meta.url); const __dirname = __cjsFileUrl(new URL('.', import.meta.url));\"",
+    "build:prod": "tsc && npm run bundle",
+    "bundle": "esbuild src/index.ts --bundle --platform=node --target=node18 --format=esm --outfile=dist/index.js --external:pg-native --banner:js=\"import { createRequire as __cjsCompat } from 'module'; import { fileURLToPath as __cjsFileUrl } from 'url'; const require = __cjsCompat(import.meta.url); const __filename = __cjsFileUrl(import.meta.url); const __dirname = __cjsFileUrl(new URL('.', import.meta.url));\"",
     "test": "echo \"No tests yet\" && exit 0",
     "clean": "node -e \"require('fs').rmSync('dist', {recursive:true, force:true})\""
   },
@@ -19,7 +20,7 @@
     "@modelcontextprotocol/sdk": "^1.6.1",
     "highgodb": "file:./highgodb",
     "mysql2": "^3.11.0",
-    "pg-protocol": "file:./pg-protocol",
+    "pg-protocol": "^1.5.0",
     "zod": "^3.23.8"
   },
   "devDependencies": {

@@ -1,45 +1,91 @@
-# db-mcp
+<div align="center">
+<strong>
+    <h1>db-mcp</h1>
+    HighGo & MySQL database MCP server<br><br>
+    Query · Execute · DDL · List tables · Inspect schema<br>
+    Permission-controlled · stdio transport · Single-file build
+</strong>
+<br>
+<br>
 
-瀚高 + MySQL 数据库 MCP 服务器，提供数据库查询、执行、DDL、表列表、表结构等工具。
+[![GitHub](https://img.shields.io/badge/GitHub-Repository-black?style=flat-square&logo=github)](https://github.com/FQXCS/db-mcp)
+[![Stars](https://img.shields.io/github/stars/FQXCS/db-mcp?style=flat-square)](https://github.com/FQXCS/db-mcp/stargazers)
+[![License](https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square)](LICENSE)
+[![简体中文](https://img.shields.io/badge/简体中文-README-green?style=flat-square)](README.zh.md)
 
-## 快速开始
+</div>
+
+**db-mcp** is a [Model Context Protocol (MCP)](https://modelcontextprotocol.io) server that exposes database operations for **HighGo (瀚高)** and **MySQL** databases as MCP tools. AI assistants such as OpenCode and Claude Code can query, modify, and inspect databases through a permission-controlled, stdio-based interface.
+
+## Features
+
+- **Two database types**: HighGo (PostgreSQL-compatible) and MySQL, selected via configuration
+- **Five MCP tools**: query, execute, DDL, list tables, and describe table
+- **Fine-grained permissions**: per-operation allowlist (`SELECT` / `INSERT` / `UPDATE` / `DELETE` / `DDL`)
+- **Flexible configuration**: environment variables or a JSON config file (env vars take precedence), with `${ENV_VAR}` placeholder support in config files
+- **Connection pooling**: configurable pool size per connection
+- **Single-file build**: `build:prod` bundles everything into one self-contained `dist/index.js` — no `node_modules` needed at runtime
+
+## Requirements
+
+- Node.js >= 18
+
+## Quick Start
 
 ```bash
 npm install
-npm run build
+npm run build:prod
 ```
 
-构建后 `dist/index.js` 为单文件打包产物，**无需 `node_modules/`**，可复制到任意目录独立运行：
+`npm run build:prod` runs `tsc` and then bundles the output with `esbuild` into a single file:
 
 ```
 dist/
-└── index.js    # 自包含，直接 node 运行即可
+└── index.js    # self-contained, run directly with node
 ```
 
-## 配置
+> Note: `npm run build` (tsc only) also compiles to `dist/`, but that output still requires `node_modules/` at runtime. Use `build:prod` for a portable single-file build.
 
-支持两种配置方式，环境变量优先于配置文件。
+Run the server (it speaks MCP over stdio, so it is normally launched by an MCP client, not run interactively):
 
-### 方式一：环境变量
+```bash
+node dist/index.js
+```
 
-| 变量 | 必填 | 默认值 | 说明 |
+## Configuration
+
+Two ways to configure a connection; **environment variables take precedence** over the config file.
+
+### Option 1: Environment variables
+
+| Variable | Required | Default | Description |
 |---|---|---|---|
-| `DB_HOST` | 是 | — | 数据库主机地址 |
-| `DB_DATABASE` | 是 | — | 数据库名 |
-| `DB_USERNAME` | 是 | — | 用户名 |
-| `DB_PASSWORD` | 是 | — | 密码 |
-| `DB_TYPE` | 否 | `highgo` | `highgo` 或 `mysql` |
-| `DB_PORT` | 否 | 5866/3306 | 按类型自动选默认端口 |
-| `DB_PERMISSIONS` | 否 | 全部 | 逗号分隔，如 `SELECT,INSERT,DDL` |
-| `DB_POOL_MAX` | 否 | 10 | 连接池最大连接数 |
+| `DB_HOST` | yes | — | Database host |
+| `DB_DATABASE` | yes | — | Database name |
+| `DB_USERNAME` | yes | — | Username |
+| `DB_PASSWORD` | yes | — | Password |
+| `DB_TYPE` | no | `highgo` | `highgo` or `mysql` |
+| `DB_PORT` | no | `5866` / `3306` | Auto-selected per type when omitted |
+| `DB_PERMISSIONS` | no | all | Comma-separated, e.g. `SELECT,INSERT,DDL` |
+| `DB_POOL_MAX` | no | `10` | Max pool size |
 
 ```bash
 DB_HOST=127.0.0.1 DB_PORT=5866 DB_DATABASE=mydb DB_USERNAME=admin DB_PASSWORD=xxx node dist/index.js
 ```
 
-### 方式二：配置文件
+### Option 2: Config file
 
-在项目根目录创建 `db-mcp-config.json`：
+The server loads `./db-mcp-config.mysql.example.json` from the current working directory by default. Copy one of the examples from [`config/`](config/) and point `DB_MCP_CONFIG` at it:
+
+```bash
+# e.g. on Windows
+set DB_MCP_CONFIG=D:\path\to\db-mcp\config\db-mcp-config.highgo.example.json
+node dist/index.js
+```
+
+Or place a config file named `db-mcp-config.mysql.example.json` in the working directory (the default path).
+
+Example config:
 
 ```json
 {
@@ -55,16 +101,17 @@ DB_HOST=127.0.0.1 DB_PORT=5866 DB_DATABASE=mydb DB_USERNAME=admin DB_PASSWORD=xx
 }
 ```
 
-> ⚠️ 配置文件含数据库凭据，请勿提交真实值到 git。
-> 可直接复制 `db-mcp-config.highgo.example.json`/`db-mcp-config.mysql.example.json` 为 `db-mcp-config.json` 后填写。
+Config file fields: `name`, `type` (`highgo` | `mysql`), `host`, `port`, `database`, `username`, `password`, `pool.max`, `permissions`. Values may reference environment variables with `${ENV_VAR}` syntax, e.g. `"password": "${DB_PASSWORD}"`.
 
-可通过 `DB_MCP_CONFIG` 环境变量指定配置文件路径。
+> ⚠️ The config file contains database credentials — never commit real values to git. The shipped examples under `config/` only contain placeholders.
 
-## 接入 OpenCode
+## Connecting an MCP Client
 
-在 `opencode.json` 的 `mcp` 字段中配置：
+### OpenCode
 
-**环境变量方式：**
+Add the following to the `mcp` field of `opencode.json`:
+
+**Via environment variables:**
 
 ```json
 "db-mcp": {
@@ -83,7 +130,7 @@ DB_HOST=127.0.0.1 DB_PORT=5866 DB_DATABASE=mydb DB_USERNAME=admin DB_PASSWORD=xx
 }
 ```
 
-**配置文件方式：**
+**Via config file:**
 
 ```json
 "db-mcp": {
@@ -91,17 +138,81 @@ DB_HOST=127.0.0.1 DB_PORT=5866 DB_DATABASE=mydb DB_USERNAME=admin DB_PASSWORD=xx
   "command": ["node", "/path/to/db-mcp/dist/index.js"],
   "enabled": true,
   "environment": {
-    "DB_MCP_CONFIG": "/path/to/db-mcp/db-mcp-config.mysql.example.json"
+    "DB_MCP_CONFIG": "/path/to/db-mcp/config/db-mcp-config.mysql.example.json"
   }
 }
 ```
 
-## 工具列表
+### Claude Desktop
 
-| 工具名 | 描述 | 风险等级 |
+Add a server entry to `claude_desktop_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "db-mcp": {
+      "command": "node",
+      "args": ["/path/to/db-mcp/dist/index.js"],
+      "env": {
+        "DB_MCP_CONFIG": "/path/to/db-mcp/config/db-mcp-config.mysql.example.json"
+      }
+    }
+  }
+}
+```
+
+## Tools
+
+| Tool | Description | Risk |
 |---|---|---|
-| `db_query` | 执行 SELECT 查询，返回列名和数据行 | 只读 |
-| `db_execute` | 执行 INSERT/UPDATE/DELETE，返回影响行数 | 写入 |
-| `db_ddl` | 执行 DDL 语句（建表/改表/索引等） | 写入 |
-| `db_list_tables` | 列出当前数据库所有表 | 只读 |
-| `db_describe_table` | 查看表结构（列名、类型、主键等） | 只读 |
+| `db_query` | Execute a SELECT query; returns column names and data rows | Read-only |
+| `db_execute` | Execute INSERT / UPDATE / DELETE; returns affected row count | Write |
+| `db_ddl` | Execute DDL statements (CREATE / ALTER / DROP / indexes, etc.) | Write |
+| `db_list_tables` | List all tables in the current database | Read-only |
+| `db_describe_table` | Inspect a table's structure (columns, types, primary key, etc.) | Read-only |
+
+## Permission Control
+
+Every connection carries a `permissions` allowlist. Requests are rejected with an error when the required permission is missing:
+
+- `db_query` / `db_list_tables` / `db_describe_table` require `SELECT`
+- `db_execute` checks the statement prefix and requires `INSERT`, `UPDATE`, or `DELETE` accordingly
+- `db_ddl` requires `DDL`
+
+To restrict a connection, set `DB_PERMISSIONS` (comma-separated) or the `permissions` array in the config file. Restrictive example: `SELECT,DDL` allows reads and schema changes but no DML writes.
+
+## Project Structure
+
+```
+src/
+├── index.ts                    # MCP server entry: tool registration + stdio transport
+├── config.ts                   # config loading, permission checks, SQL validation
+├── types.ts                    # shared types (ConnectionConfig, QueryResult, ...)
+└── clients/
+    ├── highgo-client.ts        # HighGo client implementation
+    └── mysql-client.ts         # MySQL client implementation
+config/
+├── db-mcp-config.highgo.example.json
+└── db-mcp-config.mysql.example.json
+highgodb/                       # vendored HighGo database driver (based on pg), installed via file: dependency
+```
+
+## Development
+
+```bash
+npm install
+npm run dev        # watch mode via tsx (src/index.ts)
+npm run build      # tsc compile only
+npm run build:prod # tsc + esbuild single-file bundle
+```
+
+## Security Notes
+
+- The server executes arbitrary SQL within the granted permissions — run it with the least-privileged database account your use case allows.
+- The MCP transport is stdio and does not enforce authentication on its own; control access to the machine/process that hosts it.
+- Read-only tools are marked with `readOnlyHint` so clients can route them accordingly, but enforcement happens through the permission allowlist.
+- Keep credentials out of version control (see the config section).
+
+## License
+
+[MIT](LICENSE)
