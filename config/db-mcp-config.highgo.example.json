@@ -1,0 +1,13 @@
+{
+  "name": "highgo-dev",
+  "type": "highgo",
+  "host": "127.0.0.1",
+  "port": 5866,
+  "database": "your_database",
+  "username": "your_username",
+  "password": "your_password",
+  "pool": {
+    "max": 10
+  },
+  "permissions": ["SELECT", "INSERT", "UPDATE", "DELETE", "DDL"]
+}
